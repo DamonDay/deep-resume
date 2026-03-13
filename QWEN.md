@@ -1,13 +1,13 @@
-# Deep Resume - Local-First 简历优化器
+# Deep Resume - 项目上下文
 
 ## 项目概述
 
-**Deep Resume** 是一个纯前端、无后端的 Local-First Web 应用。当用户输入特定岗位的 JD（Job Description）时，应用调用大语言模型（LLM），基于本地存储的经历生成高度匹配的定制化简历。
+**Deep Resume** 是一个 Local-First 简历优化器 Web 应用。当用户输入特定岗位的 JD（Job Description）时，应用调用大语言模型（LLM），基于本地存储的经历生成高度匹配的定制化简历。
 
 ### 核心特性
 
 - **隐私优先**: 所有数据存储在浏览器 IndexedDB 中，绝不上传
-- **极速响应**: 无后端请求，纯前端处理
+- **无后端**: 纯前端架构，极速响应
 - **AI 驱动**: 兼容 OpenAI 格式的大模型 API
 - **Markdown 原生**: 支持 Markdown 格式的经历沉淀与编辑
 
@@ -47,10 +47,11 @@ deep-resume/
     ├── hooks/                 # 自定义 Hooks
     ├── utils/                 # 工具函数
     └── assets/                # 静态资源
-        └── icons.tsx          # 图标导出
 ```
 
 ## 数据库设计
+
+使用 Dexie.js 操作 IndexedDB，定义三个核心表：
 
 ### Companies 表
 ```typescript
@@ -85,10 +86,13 @@ interface Settings {
 }
 ```
 
-## 开发命令
+## 构建和运行
 
 ```bash
-# 开发模式
+# 安装依赖
+npm install
+
+# 开发模式 (启动本地服务器 http://localhost:5173)
 npm run dev
 
 # 构建生产版本
@@ -101,52 +105,37 @@ npm run preview
 npm run lint
 ```
 
-## MVP 开发进度
+## 开发约定
 
-- [x] **阶段 1**: 项目初始化与基础配置
-  - [x] Vite + React + TypeScript 脚手架
-  - [x] Tailwind CSS 配置
-  - [x] Dexie.js 数据库设计
-  - [x] 类型定义
-  - [ ] 基础 UI 框架
+### TypeScript
+- 严格模式启用 (`strict: true`)
+- 禁止未使用的局部变量和参数 (`noUnusedLocals`, `noUnusedParameters`)
+- 使用 `react-jsx` 作为 JSX 运行时
 
-- [ ] **模块一**: 虚拟目录与数据管理
-  - [ ] 公司管理组件
-  - [ ] 经历管理组件
-  - [ ] CRUD 操作实现
+### 代码风格
+- 使用 TypeScript 接口定义数据结构
+- 组件采用函数式写法
+- 使用 Tailwind CSS 进行样式编写
 
-- [ ] **模块二**: 双区 UI 布局
-  - [ ] 侧边栏树状目录
-  - [ ] 主内容区 Markdown 编辑器
-  - [ ] JD 输入区域
+### 数据访问
+- 所有数据操作通过 `src/db/index.ts` 导出的 `db` 实例
+- 使用 Dexie React Hooks 进行数据查询
 
-- [ ] **模块三**: AI 优化工作流
-  - [ ] Prompt 组装逻辑
-  - [ ] LLM API 调用
-  - [ ] 优化结果展示
+## 核心文件说明
 
-- [ ] **整体测试与优化**
+| 文件 | 说明 |
+|------|------|
+| `src/db/index.ts` | Dexie 数据库实例，定义表结构和索引 |
+| `src/types/index.ts` | TypeScript 类型定义 (Company, Experience, Settings) |
+| `src/App.tsx` | 应用根组件 |
+| `src/main.tsx` | React 应用入口 |
+| `src/index.css` | 全局样式，引入 Tailwind CSS |
 
-## 核心 Prompt 设计 (待实现)
+## 待实现功能
 
-```
-System Prompt:
-你是一位专业的简历优化专家。你的任务是根据用户提供的个人经历和目标岗位的 JD，
-生成一份高度匹配的简历内容。请确保：
-1. 突出与 JD 相关的技能和经验
-2. 使用专业的表达方式
-3. 量化成就和影响
-4. 保持简洁有力
-
-User Prompt:
-【个人经历】
-{experience_content}
-
-【目标岗位 JD】
-{job_description}
-
-请生成优化后的简历内容。
-```
+1. **模块一**: 虚拟目录与数据管理 - 公司/经历的 CRUD 操作
+2. **模块二**: 双区 UI 布局 - 侧边栏树状目录 + 主内容区 Markdown 编辑器
+3. **模块三**: AI 优化工作流 - Prompt 组装 + LLM API 调用 + 结果展示
 
 ---
 
