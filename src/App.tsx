@@ -1,6 +1,8 @@
 import { useBufferStore } from './store/useBufferStore';
 import DirectoryView from './components/DirectoryView';
 import BufferView from './components/BufferView';
+import LLMStatus from './components/LLMStatus';
+import APIKeyModal from './components/APIKeyModal';
 import { Briefcase, Clipboard } from 'lucide-react';
 
 function App() {
@@ -44,18 +46,17 @@ function App() {
           </button>
         </div>
 
-        {/* 右侧操作区 */}
-        <div className="flex items-center gap-2">
-          <button className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900">
-            设置
-          </button>
-        </div>
+        {/* 右侧：AI 状态栏 */}
+        <LLMStatus />
       </header>
 
       {/* 主内容区 */}
       <main className="flex-1 overflow-hidden">
         {currentView === 'directory' ? <DirectoryView /> : <BufferView />}
       </main>
+
+      {/* JIT API Key 输入框 */}
+      <APIKeyModal />
     </div>
   );
 }

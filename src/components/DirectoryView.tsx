@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
-import { Briefcase, FileText, Plus, Trash2 } from 'lucide-react';
+import { Briefcase, FileText, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import DirectoryToolbar from './DirectoryToolbar';
 
 export default function DirectoryView() {
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null);
@@ -20,13 +21,7 @@ export default function DirectoryView() {
       <div className="w-64 bg-white border-r border-gray-200 flex flex-col shrink-0">
         <div className="p-3 border-b border-gray-100 flex items-center justify-between">
           <h2 className="font-medium text-gray-700">公司/组织</h2>
-          <button
-            className="p-1 hover:bg-gray-100 rounded"
-            title="添加公司"
-            onClick={() => handleAddCompany()}
-          >
-            <Plus className="w-4 h-4 text-gray-500" />
-          </button>
+          <DirectoryToolbar />
         </div>
 
         <div className="flex-1 overflow-y-auto">
@@ -34,7 +29,7 @@ export default function DirectoryView() {
             <div className="p-4 text-center text-sm text-gray-500">
               暂无公司
               <br />
-              点击 + 添加或从缓冲区导入
+              点击"新建"添加或从缓冲区导入
             </div>
           ) : (
             <ul className="py-2">
@@ -143,17 +138,6 @@ export default function DirectoryView() {
       </div>
     </div>
   );
-}
-
-async function handleAddCompany() {
-  const name = prompt('请输入公司名称：');
-  if (name) {
-    await db.companies.add({
-      name,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-  }
 }
 
 async function handleDeleteCompany(companyId: number) {

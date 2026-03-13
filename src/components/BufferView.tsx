@@ -1,20 +1,31 @@
 import { useBufferStore } from '../store/useBufferStore';
+import { useAppStore } from '../store/useAppStore';
+import { useLLMStore } from '../store/useLLMStore';
 import { useState } from 'react';
 import { preprocessMarkdown, generatePreprocessSummary } from '../utils/ai-preprocess';
-import { analyzeResumeWithLLM, getLLMConfig } from '../utils/llm-analyzer';
+import { analyzeResume, LLMKeyRequiredError } from '../utils/llm-client';
 import { upsertCompaniesWithResult } from '../utils/upsert';
 import { Upload, FileText, Sparkles, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 
 export default function BufferView() {
   const { items, activeBufferId, setActiveBuffer, addToBuffer, updateBufferContent } =
     useBufferStore();
+  const { openAPIKeyModal } = useAppStore();
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [logs, setLogs] = useState<string[]>([]);
 
   // 当前选中的缓冲区项
   const activeItem = items.find((item) => item.id === activeBufferId);
+
+  // 添加日志
+  const addLog = (msg: string) => {
+    const timestamp = new Date().toLocaleTimeString();
+    setLogs((prev) => [...prev, `[${timestamp}] ${msg}`]);
+    console.log(`[BufferView] ${msg}`);
+  };
 
   // 处理文件上传
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -41,29 +52,39 @@ export default function BufferView() {
 
     setIsAnalyzing(true);
     setError(null);
+    setLogs([]); // 清空日志
 
     try {
+      addLog('开始分析...');
+
       // 1. AI 前置粗剪
+      addLog('执行 AI 前置粗剪...');
       const preprocessed = preprocessMarkdown(activeItem.rawContent);
-      console.log('预处理结果：', preprocessed);
+      addLog(`粗剪完成：识别到 ${preprocessed.detectedCompanies.length} 家公司，${preprocessed.timeRanges.length} 个时间段`);
 
-      // 2. 获取 LLM 配置
-      const config = await getLLMConfig();
-      if (!config) {
-        throw new Error('请先在设置中配置 LLM API Key');
-      }
+      // 2. 调用 LLM 分析（使用拦截器）
+      addLog('调用 LLM 分析...');
+      addLog(`当前配置：model=${useLLMStore.getState().model}, baseUrl=${useLLMStore.getState().apiBaseUrl}`);
+      const companies = await analyzeResume(activeItem.rawContent, preprocessed);
 
-      // 3. 调用 LLM 分析
-      const companies = await analyzeResumeWithLLM(
-        activeItem.rawContent,
-        preprocessed,
-        config
-      );
+      addLog(`LLM 分析成功：返回 ${companies.length} 家公司`);
+      companies.forEach((c, i) => {
+        addLog(`  [${i + 1}] ${c.name} (${c.experiences.length}段经历)`);
+      });
 
-      // 4. 更新状态
+      // 3. 更新状态
       useBufferStore.getState().setAnalysisResult(activeItem.id, companies);
+      addLog('分析完成，结果已更新到缓冲区');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '分析失败，请重试');
+      // JIT 拦截：如果 API Key 未配置，弹出输入框
+      if (err instanceof LLMKeyRequiredError) {
+        addLog('API Key 未配置，弹出输入框');
+        openAPIKeyModal(() => handleAnalyze());
+      } else {
+        const errorMsg = err instanceof Error ? err.message : '分析失败，请重试';
+        addLog(`错误：${errorMsg}`);
+        setError(errorMsg);
+      }
     } finally {
       setIsAnalyzing(false);
     }
@@ -310,6 +331,20 @@ export default function BufferView() {
                     <div className="flex items-start gap-2 text-red-600 bg-red-50 p-3 rounded-lg">
                       <XCircle className="w-5 h-5 shrink-0" />
                       <div className="text-sm">{error}</div>
+                    </div>
+                  )}
+
+                  {/* 日志区域 */}
+                  {logs.length > 0 && (
+                    <div className="border-t border-gray-200 pt-3">
+                      <h3 className="text-xs font-medium text-gray-500 mb-2">调试日志</h3>
+                      <div className="bg-gray-900 text-green-400 rounded-lg p-3 font-mono text-xs max-h-48 overflow-y-auto">
+                        {logs.map((log, i) => (
+                          <div key={i} className="whitespace-pre-wrap break-all">
+                            {log}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
